@@ -1,0 +1,185 @@
+{
+  "name": "News AI",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=Artificial+Intelligence",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "da5eb900-cf52-4242-b3a5-cf501f125d91",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "fd28a9ef-88d1-4093-91c0-1e349075c1fb",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        832,
+        0
+      ],
+      "id": "4699fb05-ec2b-4fe7-a58b-64af2e3dbb5b",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI News Editor.\nRead the following AI news articles.\nSelect the TOP 5 most important news.\nIMPORTANT:\nReturn ONLY valid HTML.\nDo NOT use Markdown.\nDo NOT wrap the HTML in ```html or ```.\nUse this exact structure:\n<h1>📰 Today's Top 5 AI News</h1>\nFor each news:\n<div style=\"padding:15px; border:1px solid #ddd; border-radius:8px; margin-bottom:15px;\">\n<h2>News Title</h2>\n<p><strong>Summary:</strong><br>\nTwo line summary here.</p>\n<p><strong>Why it matters:</strong><br>\nExplain why this news is important.</p>\n<p><a href=\"NEWS_LINK\">Read Full Article →</a></p>\n</div>\nFinally add:\n<hr>\n<h2>🔥 Today's Biggest AI Trend</h2>\n<p>Trend explanation here.</p>\nNews:\t\n{{ JSON.stringify($json.data) }}\n",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "69f8b45f-9386-4925-a5aa-7a43b4893a21",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama3.2:3b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        976,
+        208
+      ],
+      "id": "127d8e0a-6990-478a-95c5-ff30420e97fe",
+      "name": "Ollama Chat Model"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "AI-News",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "614da0bd-f4e1-4650-bc90-c97bf8961aba",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{$json.text}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1392,
+        0
+      ],
+      "id": "60d58a5f-b227-4417-b7e2-736d9131c0d6",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
